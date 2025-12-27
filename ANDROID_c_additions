@@ -1,0 +1,42 @@
+// FFI for getting GPS data to Scheme
+static double gps_lon, gps_lat, gps_altitude, gps_accuracy, gps_timestamp;
+void Java_@SYS_PACKAGE_UNDERSCORE@_@SYS_APPNAME@_gpsEvent(JNIEnv* e, jobject o, jdouble lat, jdouble lon, jdouble altitude, jdouble accuracy, jlong timestamp) {
+  gps_lat=(double)lat;
+  gps_lon=(double)lon;
+  gps_altitude=(double)altitude;
+  gps_accuracy=(double)accuracy;
+  gps_timestamp=(double)timestamp/1000; // getTime is in msec, we want epoch
+}
+
+static int sat_in_view, sat_in_fix;
+void Java_@SYS_PACKAGE_UNDERSCORE@_@SYS_APPNAME@_satelliteEvent(JNIEnv* e, jobject o, jint inView, jint inFix) {
+  sat_in_view = inView;
+  sat_in_fix = inFix;
+}
+
+void android_location_toggleGPS(int status){
+  JNIEnv *env = GetJNIEnv();
+  jclass main_class = (*env)->FindClass(env, "@SYS_PACKAGE_SLASH@/@SYS_APPNAME@");
+  if (env&&globalObj){
+    jmethodID method = (*env)->GetMethodID(env, main_class, "toggleGPS", "(I)V");
+    (*env)->CallVoidMethod(env, globalObj, method, status);
+  }
+}
+
+int android_location_service(){
+  JNIEnv *env = GetJNIEnv();
+  jclass main_class = (*env)->FindClass(env, "@SYS_PACKAGE_SLASH@/@SYS_APPNAME@");
+  if (env&&globalObj){
+    jmethodID method = (*env)->GetMethodID(env, main_class, "isLocationServiceEnabled", "()I");
+    return (int)(*env)->CallIntMethod(env,globalObj,method);
+  } else { return -1; }
+}
+
+double android_location_getlatitude(){ return gps_lat; }
+double android_location_getlongitude(){ return gps_lon; }
+double android_location_getaltitude(){ return gps_altitude; }
+double android_location_getaccuracy(){ return gps_accuracy; }
+double android_location_gettimestamp(){ return gps_timestamp; }
+
+int android_location_getsatviewed(){ return sat_in_view; }
+int android_location_getsatfixed(){ return sat_in_fix; }
